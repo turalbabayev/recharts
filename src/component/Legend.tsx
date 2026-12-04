@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { CSSProperties, useLayoutEffect } from 'react';
+import { CSSProperties, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { CartesianPosition, getCartesianPosition, isOutsidePosition } from '../cartesian/getCartesianPosition';
 import { useLegendPortal } from '../context/legendPortalContext';
@@ -337,6 +337,26 @@ function LegendImpl(outsideProps: Props) {
     threshold: 1,
     extraDependencies: [contextPayload],
   });
+  const legendNodeRef = useRef<HTMLDivElement | null>(null);
+  const setLegendNode = useCallback(
+    (node: HTMLDivElement | null) => {
+      legendNodeRef.current = node;
+      updateBoundingBox(node);
+    },
+    [updateBoundingBox],
+  );
+  const { onBBoxUpdate } = props;
+  useEffect(() => {
+    const node = legendNodeRef.current;
+    // Skip the initial size, before the legend has been measured
+    if (node == null || onBBoxUpdate == null || (lastBoundingBox.width === 0 && lastBoundingBox.height === 0)) {
+      return;
+    }
+    const { top, left } = node.getBoundingClientRect();
+    onBBoxUpdate({ ...lastBoundingBox, top, left });
+    // Call it when the size changes, not when a new callback is passed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastBoundingBox]);
   const chartWidth = useChartWidth();
   const chartHeight = useChartHeight();
   if (chartWidth == null || chartHeight == null || (props.position != null && positionViewBox == null)) {
@@ -394,7 +414,7 @@ function LegendImpl(outsideProps: Props) {
   }
 
   const legendElement = (
-    <div className="recharts-legend-wrapper" style={outerStyle} ref={updateBoundingBox}>
+    <div className="recharts-legend-wrapper" style={outerStyle} ref={setLegendNode}>
       <LegendSettingsDispatcher
         layout={layout}
         align={props.align}

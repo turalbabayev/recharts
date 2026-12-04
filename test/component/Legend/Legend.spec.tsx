@@ -3337,6 +3337,46 @@ describe('<Legend />', () => {
     });
   });
 
+  describe('onBBoxUpdate', () => {
+    it('is called with the size and position of the legend', () => {
+      mockGetBoundingClientRect({ width: 80, height: 30, top: 270, left: 260 });
+      const onBBoxUpdate = vi.fn();
+      rechartsTestRender(
+        <LineChart width={600} height={300} data={categoricalData}>
+          <Legend onBBoxUpdate={onBBoxUpdate} />
+          <Line dataKey="uv" />
+        </LineChart>,
+      );
+
+      expect(onBBoxUpdate).toHaveBeenCalledTimes(1);
+      expectLastCalledWith(onBBoxUpdate, { width: 80, height: 30, top: 270, left: 260 });
+    });
+
+    it('is called again when the size of the legend changes', () => {
+      mockGetBoundingClientRect({ width: 80, height: 30 });
+      const onBBoxUpdate = vi.fn();
+      const { rerender } = rechartsTestRender(
+        <LineChart width={600} height={300} data={categoricalData}>
+          <Legend onBBoxUpdate={onBBoxUpdate} />
+          <Line dataKey="uv" />
+        </LineChart>,
+      );
+      expect(onBBoxUpdate).toHaveBeenCalledTimes(1);
+
+      mockGetBoundingClientRect({ width: 160, height: 30 });
+      rerender(
+        <LineChart width={600} height={300} data={categoricalData}>
+          <Legend onBBoxUpdate={onBBoxUpdate} />
+          <Line dataKey="uv" />
+          <Line dataKey="pv" />
+        </LineChart>,
+      );
+
+      expect(onBBoxUpdate).toHaveBeenCalledTimes(2);
+      expectLastCalledWith(onBBoxUpdate, { width: 160, height: 30, top: 0, left: 0 });
+    });
+  });
+
   describe('click events', () => {
     it('should call onClick when clicked', () => {
       const onClick: Mock<
